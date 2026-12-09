@@ -1,0 +1,36 @@
+# Every hidden file and folder at the top level: version control, editor and tool
+# settings, virtual environments, caches and .env files
+.*
+
+# Secrets: never copy them into the image; pass settings as environment variables
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+*credentials*.json
+*.db
+*.sqlite
+*.sqlite3
+
+# Python and test artefacts
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+
+# Generated output
+/*.pdf
+output
+*.log
+*.tmp

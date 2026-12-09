@@ -1,0 +1,50 @@
+[
+  {
+    "id": "samsung-galaxy-s25-fe-128-white",
+    "name": "Samsung Galaxy S25 FE 5G White, 128 GB",
+    "currency": "KZT",
+    "price_without_tariff": 414990,
+    "price_with_tariff": 414996,
+    "installment": {
+      "monthly_payment": 69166,
+      "months": 6
+    },
+    "tariff": {
+      "minutes_to_other_networks": 120,
+      "internet_gb": 30
+    },
+    "qr_data": "https://activ.kz/shop/shorturl/yvFZiX/"
+  },
+  {
+    "id": "apple-iphone-18-pro-max-256-burgundy",
+    "name": "Apple iPhone 18 Pro Max Burgundy, 256 GB",
+    "currency": "KZT",
+    "price_without_tariff": 909990,
+    "price_with_tariff": 910008,
+    "installment": {
+      "monthly_payment": 75834,
+      "months": 12
+    },
+    "tariff": {
+      "minutes_to_other_networks": 60,
+      "internet_gb": 10
+    },
+    "qr_data": "https://activ.kz/shop/shorturl/M9Stxh/"
+  },
+  {
+    "id": "apple-airpods-5-white",
+    "name": "Apple AirPods 5 with Wireless Charging Case White",
+    "currency": "KZT",
+    "price_without_tariff": 95990,
+    "price_with_tariff": 96012,
+    "installment": {
+      "monthly_payment": 8001,
+      "months": 12
+    },
+    "tariff": {
+      "minutes_to_other_networks": 60,
+      "internet_gb": 10
+    },
+    "qr_data": "https://activ.kz/shop/shorturl/pdf8dn/"
+  }
+]

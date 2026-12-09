@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Редактор ценников</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/editor.js" defer></script>
+</head>
+<body class="editor-page">
+  <header class="topbar">
+    <h1>Редактор ценников</h1>
+    <div class="toolbar">
+      <label class="field-inline">Шаблон
+        <select id="template-select" aria-label="Шаблон"></select>
+      </label>
+      <button type="button" id="create-btn">Создать</button>
+      <span class="divider" aria-hidden="true"></span>
+      <label class="field-inline">Товар
+        <select id="product-select" aria-label="Товар для примера"></select>
+      </label>
+      <button type="button" id="preview-btn">Предпросмотр</button>
+      <button type="button" id="save-btn" class="primary">Сохранить</button>
+      <span id="save-status" class="save-status" aria-live="polite"></span>
+    </div>
+    <div class="user">
+      <span id="user-name" class="muted"></span>
+      <button type="button" id="logout-btn" class="link">Выйти</button>
+    </div>
+  </header>
+
+  <div id="notice" class="notice" role="status" hidden></div>
+
+  <main class="workspace">
+    <aside class="panel panel-left" aria-label="Элементы">
+      <h2>Добавить</h2>
+      <div class="add-buttons">
+        <button type="button" data-add="text">Текст</button>
+        <button type="button" data-add="price">Цена</button>
+        <button type="button" data-add="qr">QR-код</button>
+      </div>
+      <h2>Элементы</h2>
+      <ol id="element-list" class="element-list"></ol>
+      <p class="hint">Перетаскивайте элементы мышью или двигайте стрелками
+        (с&nbsp;Shift — шаг&nbsp;крупнее). Точные координаты — в&nbsp;панели справа.</p>
+    </aside>
+
+    <section class="canvas-area" aria-label="Ценник">
+      <div class="canvas-header">
+        <span id="canvas-info" class="muted"></span>
+      </div>
+      <div id="stage" class="stage">
+        <div id="tag" class="tag"></div>
+      </div>
+      <div id="errors" class="errors" hidden>
+        <h3>Ошибки</h3>
+        <ul id="error-list"></ul>
+      </div>
+    </section>
+
+    <aside class="panel panel-right" aria-label="Свойства">
+      <h2 id="props-title">Свойства</h2>
+      <div id="props"></div>
+    </aside>
+
+    <section class="preview-area" aria-label="Предпросмотр">
+      <div class="preview-header">
+        <h2>Предпросмотр PDF</h2>
+        <span id="preview-state" class="preview-state"></span>
+      </div>
+      <div class="preview-body">
+        <iframe id="preview-frame" title="Предпросмотр PDF" hidden></iframe>
+        <p id="preview-empty" class="muted">Нажмите «Предпросмотр», чтобы увидеть ценник так,
+          как он будет напечатан. Черновик при этом не сохраняется.</p>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="create-dialog">
+    <form id="create-form" method="dialog" novalidate>
+      <h2>Новый шаблон</h2>
+      <label>ID (латиница, цифры и дефис)
+        <input name="id" required maxlength="64" placeholder="naprimer-cennik" autocomplete="off">
+      </label>
+      <label>Название
+        <input name="name" placeholder="Мой ценник">
+      </label>
+      <div class="row">
+        <label>Единицы
+          <select name="unit">
+            <option value="mm">мм</option>
+            <option value="cm">см</option>
+          </select>
+        </label>
+        <label>Ширина
+          <input name="width" type="number" min="0" step="any" value="60" required>
+        </label>
+        <label>Высота
+          <input name="height" type="number" min="0" step="any" value="40" required>
+        </label>
+      </div>
+      <p id="create-error" class="error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" id="create-cancel">Отмена</button>
+        <button type="submit" class="primary">Создать</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "id": "smartphone-bundle",
+  "name": "Smartphone + tariff bundle",
+  "description": "Promo tag: \"smartphone + tariff, cheaper together\", with a purple QR code on a phone over a green circle. Reference: samples/qr (23).pdf",
+  "unit": "mm",
+  "size": { "width": 60, "height": 85 },
+  "elements": [
+    {
+      "type": "text", "x": 2, "y": 2.3, "width": 56, "height": 3.4,
+      "font_size_pt": 6.4, "min_font_size_pt": 4.5, "bold": true, "align": "center",
+      "content": [{ "field": "name" }]
+    },
+
+    { "type": "ellipse", "x": 9.4, "y": 6.5, "width": 4.2, "height": 4.2, "fill": "#6B298D" },
+    { "type": "ellipse", "x": 41.8, "y": 8.6, "width": 3.9, "height": 3.9, "fill": "#BBDB4C" },
+
+    { "type": "rect", "x": 3.9, "y": 12.6, "width": 23.4, "height": 11.2,
+      "stroke": "#E33453", "stroke_width_pt": 1.3, "corner_radius": 1.6 },
+    {
+      "type": "text", "x": 1, "y": 15.6, "width": 2.8, "height": 4,
+      "font_size_pt": 9, "bold": true, "color": "#E33453", "align": "center", "valign": "center",
+      "content": "+"
+    },
+    {
+      "type": "text", "x": 5.2, "y": 13.3, "width": 21.5, "height": 4.6,
+      "font_size_pt": 10.5, "color": "#E33453", "content": "смартфон"
+    },
+    {
+      "type": "text", "x": 5.2, "y": 18.4, "width": 21.5, "height": 4.6,
+      "font_size_pt": 10.5, "color": "#E33453", "content": "тариф"
+    },
+    {
+      "type": "text", "x": 29.5, "y": 14.4, "width": 29, "height": 9,
+      "overflow": "wrap", "max_lines": 2, "font_size_pt": 9.9, "min_font_size_pt": 8, "line_height": 1.15,
+      "bold": true, "color": "#E33453", "align": "center",
+      "content": "В КОМПЛЕКТЕ\nДЕШЕВЛЕ"
+    },
+    {
+      "type": "text", "x": 2, "y": 29.4, "width": 56, "height": 4.8,
+      "font_size_pt": 10.6, "bold": true, "color": "#6E2A91", "align": "center",
+      "content": "KCELL"
+    },
+
+    { "type": "ellipse", "x": 49.7, "y": 38, "width": 4.6, "height": 4.6, "fill": "#F96D20" },
+    { "type": "ellipse", "x": 3.2, "y": 41.5, "width": 53.5, "height": 53.5, "fill": "#BBDB4C" },
+
+    { "type": "rect", "x": 11.7, "y": 44.1, "width": 36.9, "height": 58.9, "fill": "#252525", "corner_radius": 5 },
+    { "type": "rect", "x": 13.8, "y": 46, "width": 32.7, "height": 62, "fill": "#FFFFFF", "corner_radius": 3.6 },
+    { "type": "rect", "x": 24.9, "y": 47.6, "width": 10.5, "height": 0.55, "fill": "#252525", "corner_radius": 0.27 },
+    { "type": "qr", "x": 14.15, "y": 50.3, "size": 32, "color": "#5C3887" }
+  ]
+}

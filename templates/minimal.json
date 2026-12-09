@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "minimal",
+  "name": "Minimal",
+  "unit": "mm",
+  "size": {
+    "width": 50,
+    "height": 30
+  },
+  "elements": [
+    {
+      "type": "text",
+      "x": 2,
+      "y": 2,
+      "width": 46,
+      "height": 8,
+      "overflow": "wrap",
+      "max_lines": 2,
+      "font_size_pt": 8,
+      "min_font_size_pt": 6,
+      "bold": true,
+      "align": "center",
+      "content": [
+        {
+          "field": "name"
+        }
+      ]
+    },
+    {
+      "type": "qr",
+      "x": 34,
+      "y": 12,
+      "size": 16
+    }
+  ]
+}

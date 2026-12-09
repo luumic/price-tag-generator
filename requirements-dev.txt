@@ -1,0 +1,7 @@
+-r requirements.txt
+pytest==8.3.5
+httpx==0.28.1
+# PDF checks in tests: read text/fonts, rasterise pages, decode QR codes.
+pypdf==7.3.1
+pypdfium2==5.15.2
+zxing-cpp==3.2.1

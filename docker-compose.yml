@@ -1,0 +1,29 @@
+services:
+  api:
+    build: .
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    volumes:
+      # Templates live on the host, so templates created or edited in the editor survive
+      # container recreation and image rebuilds (rule 26).
+      - ./templates:/app/templates
+      # Artwork and the product catalog can be changed without rebuilding the image.
+      - ./assets:/app/assets
+      - ./samples:/app/samples:ro
+    # Sign-in credentials and the session secret come from .env (see .env.example);
+    # they are never part of the image or the repository.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_DEBUG: "false"
+    restart: unless-stopped
+
+  tests:
+    build:
+      context: .
+      args:
+        REQUIREMENTS: requirements-dev.txt
+    # The image runs as a non-root user that cannot write /app, so pytest keeps no cache.
+    command: pytest -v -p no:cacheprovider
+    profiles: ["test"]

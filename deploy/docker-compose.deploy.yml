@@ -1,0 +1,34 @@
+# Production override: HTTPS in front of the API with Caddy (automatic Let's Encrypt
+# certificates). Use on any server with Docker, with ports 80 and 443 open and a DNS
+# record for SITE_ADDRESS pointing at it:
+#
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.deploy.yml up -d --build
+#
+# Requires in .env: APP_ADMIN_PASSWORD, APP_SESSION_SECRET and SITE_ADDRESS.
+services:
+  api:
+    # Only Caddy talks to the API; it is not published on the host.
+    ports: !reset []
+    expose:
+      - "8000"
+    environment:
+      APP_COOKIE_SECURE: "true"
+
+  caddy:
+    image: caddy:2-alpine
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env to the public domain}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
