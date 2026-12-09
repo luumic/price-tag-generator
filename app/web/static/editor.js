@@ -1098,7 +1098,8 @@ async function preview() {
       if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
       state.previewUrl = URL.createObjectURL(blob);
       const frame = $("preview-frame");
-      frame.src = `${state.previewUrl}#view=Fit&toolbar=0&navpanes=0`;
+      // The viewer's own toolbar stays visible: it can save or print the preview.
+      frame.src = `${state.previewUrl}#view=Fit&navpanes=0`;
       frame.hidden = false;
       $("preview-empty").hidden = true;
       state.previewKey = key;
@@ -1113,6 +1114,51 @@ async function preview() {
   } finally {
     button.disabled = false;
     renderStatus();
+  }
+}
+
+/** Downloads an A4 PDF of the saved template through the normal print API. */
+async function downloadPdf() {
+  if (!state.draft) return;
+  if (state.isNew) {
+    notify("Сначала сохраните шаблон: PDF печатается по сохранённой версии.", "error");
+    return;
+  }
+  if (isDirty() && !window.confirm(
+    "Есть несохранённые изменения. PDF будет по последней сохранённой версии шаблона. Продолжить?")) {
+    return;
+  }
+  const productId = $("product-select").value;
+  const copies = Math.trunc(Number($("copies-input").value));
+  if (!(copies >= 1 && copies <= 5000)) {
+    notify("Количество копий — от 1 до 5000.", "error");
+    return;
+  }
+  const button = $("download-btn");
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/print", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ template_id: state.draft.id, items: [{ product_id: productId, copies }] }),
+    });
+    if (!response.ok) {
+      setErrors(response.status === 422 ? errorsFrom(await readError(response))
+        : [{ path: "", message: `Сервер ответил ошибкой ${response.status}.` }]);
+      notify("PDF не создан: исправьте ошибки и сохраните шаблон.", "error");
+      return;
+    }
+    const url = URL.createObjectURL(await response.blob());
+    const link = h("a", { href: url, download: `price-tags-${state.draft.id}.pdf` });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    notify(`PDF скачан: ${copies} шт., файл price-tags-${state.draft.id}.pdf в папке «Загрузки».`, "success");
+  } catch {
+    notify("Сервер недоступен — PDF не создан.", "error");
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -1156,6 +1202,7 @@ function bindEvents() {
   $("create-cancel").addEventListener("click", () => $("create-dialog").close());
   $("preview-btn").addEventListener("click", preview);
   $("save-btn").addEventListener("click", save);
+  $("download-btn").addEventListener("click", downloadPdf);
   $("logout-btn").addEventListener("click", async () => {
     if (!confirmDiscard()) return;
     window.onbeforeunload = null;
