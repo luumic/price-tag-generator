@@ -121,3 +121,12 @@ def test_editor_page_requires_sign_in(anon_client):
     page = anon_client.get("/editor")
     assert page.status_code == 200 and "Content-Security-Policy" in page.headers
     assert anon_client.get("/login", follow_redirects=False).headers["location"] == "/editor"
+
+
+def test_documented_demo_password_matches_env_example():
+    from app.auth import DEMO_PASSWORD
+    from app.config import BASE_DIR
+
+    example = (BASE_DIR / ".env.example").read_text(encoding="utf-8")
+    assert f"APP_ADMIN_PASSWORD={DEMO_PASSWORD}\n" in example
+    assert DEMO_PASSWORD in (BASE_DIR / "README.md").read_text(encoding="utf-8")

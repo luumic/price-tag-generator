@@ -1,126 +1,57 @@
-# Price Tag Generator
+# Генератор ценников
 
-A FastAPI backend that renders price tags from configurable templates into printable A4 PDFs,
-with a Russian-language visual template editor (drag-and-drop, inline PDF preview, sign-in).
+Сервис на Python (FastAPI), который делает ценники из настраиваемых шаблонов и собирает их в PDF формата A4, готовый к печати. В комплекте визуальный редактор шаблонов на русском языке: элементы перетаскиваются мышкой, PDF можно посмотреть прямо в браузере, вход по логину и паролю.
 
-The architecture decisions are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+## Быстрый старт
 
-## Project layout
-
-```
-app/
-  main.py                 app factory, error handlers, startup checks
-  config.py               settings (env vars with APP_ prefix)
-  dependencies.py         dependency providers
-  errors.py               shared error types
-  formatting.py           value formatters for templates (e.g. thousands)
-  auth.py                 sign-in: one configured account, signed session cookie
-  api/                    HTTP endpoints (incl. auth, preview, editor pages)
-  web/                    the editor: login.html, editor.html, static/ (plain JS and CSS)
-  models/                 Pydantic models: product, template
-  services/               catalog, template validation and store, layout, printing
-    render/               fonts, text fitting, QR codes, composition, PDF drawing
-templates/                one <id>.json per price tag design
-assets/                   shared artwork (PNG/SVG) referenced by templates
-samples/                  products.json catalog and the reference PDFs
-fonts/                    bundled Noto Sans (SIL Open Font License, see fonts/OFL.txt)
-docs/                     architecture decisions
-deploy/                   HTTPS deployment override (Caddy) for a Docker host
-tests/                    pytest suite
-```
-
-## Run with Docker Compose
+Нужен только [Docker](https://www.docker.com/products/docker-desktop/).
 
 ```bash
-cp .env.example .env      # then set APP_ADMIN_PASSWORD and APP_SESSION_SECRET
+git clone https://github.com/luumic/price-tag-generator.git
+cd price-tag-generator
 docker compose up --build
 ```
 
-- Editor: http://localhost:8000/editor (sign in with `APP_ADMIN_USERNAME` / `APP_ADMIN_PASSWORD`)
-- API: http://localhost:8000, interactive docs: http://localhost:8000/docs
-- Another host port: set `APP_PORT` in `.env`.
+Откройте **http://localhost:8000/editor** и войдите:
 
-`templates/` is mounted from the host, so templates created or edited in the editor survive container recreation and rebuilds (`docker compose up -d --force-recreate`). `assets/` and `samples/` are mounted too, so they can be changed without a rebuild. The container runs as uid 1000; on a Linux host whose user has another uid, make `templates/` writable for uid 1000 (`sudo chown 1000 templates`).
+| Логин   | Пароль          |
+|---------|-----------------|
+| `admin` | `pricetag-demo` |
 
-Credentials and the session secret are read from `.env`, which is git-ignored and never copied into the image. Without `APP_ADMIN_PASSWORD` nobody can sign in: templates can still be read and printed, but not created or edited.
+> Это демо-пароль для запуска на своём компьютере. Перед деплоем в интернет задайте свой пароль (см. [Деплой](#деплой)).
 
-To run the tests in Docker:
+Другие адреса:
+- документация API (можно отправлять запросы прямо из браузера): http://localhost:8000/docs
+- проверка, что сервис работает: http://localhost:8000/health
 
-```bash
-docker compose --profile test run --build --rm tests
-```
+## Что умеет
 
-## Run locally
+- **Шаблоны в JSON.** Размер ценника задаётся в миллиметрах или сантиметрах. Положение текста, цены, характеристик, картинок и QR-кода настраивается.
+- **PDF на A4.** Ценники раскладываются по листу сеткой: слева направо, затем строка за строкой. Если на лист не помещаются, добавляются новые страницы. Можно задать поля, промежутки и линии реза.
+- **Данные товаров.** Тексты и цены подставляются из каталога `samples/products.json`. Цены форматируются по разрядам (`96 012 ₸`). QR-код строится из ссылки товара в момент печати.
+- **Проверка шаблонов.** Каждая ошибка указывает на конкретное поле, например `elements[2].x`. До печати проверяется всё сразу: текст не влезает, у товара нет нужного значения, ценник больше листа.
+- **Визуальный редактор** с перетаскиванием и предпросмотром PDF.
+- **Вход по паролю.** Создавать и менять шаблоны можно только после входа. Печать и просмотр шаблонов открыты.
+- **Шрифт Noto Sans** встраивается в PDF и поддерживает русские и казахские буквы и знак ₸.
 
-```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
-pip install -r requirements-dev.txt
-cp .env.example .env      # set APP_ADMIN_PASSWORD and APP_SESSION_SECRET
-uvicorn app.main:app --reload
-```
+## Редактор шаблонов
 
-Open http://localhost:8000/editor.
+Адрес: http://localhost:8000/editor.
 
-## Tests
+1. **Выберите шаблон** в списке «Шаблон» или нажмите **«Создать»**. Для нового шаблона укажите ID, название, единицы (мм или см) и размер.
+2. **Выберите товар** в списке «Товар». На ценнике сразу видны его настоящие название, цены и QR-код. Значения из товара подчёркнуты пунктиром: в шаблоне хранится ссылка на поле товара, а не сам текст.
+3. **Добавляйте элементы** кнопками «Текст», «Цена», «QR-код». Готовые дизайны открываются со всеми картинками и группами. Группа двигается целиком.
+4. **Двигайте элементы** мышкой, стрелками на клавиатуре (с Shift шаг крупнее) или вводите точные X и Y в панели справа. Координаты хранятся в мм или см шаблона, поэтому масштаб браузера и размер окна на них не влияют.
+5. **Нажмите «Предпросмотр»**, чтобы увидеть PDF прямо на странице. Черновик при этом **не сохраняется**. Если после предпросмотра что-то поменялось, появится предупреждение.
+6. **Нажмите «Сохранить».** Если есть ошибки, они появятся рядом с полем, красной рамкой на элементе и списком под ценником. Черновик при этом не пропадает.
 
-```bash
-pytest                                            # locally
-docker compose --profile test run --build --rm tests   # in Docker
-```
+После сохранения шаблон сразу печатается через обычный API с новой раскладкой.
 
-The suite covers template validation, layout, text fitting, rendering (QR codes are decoded back from the PDFs), the print API, and the editor's backend:
-
-- `tests/test_auth.py`: sign-in and sign-out; every write (create, update, preview) is refused with `401` when signed out, with a forged, tampered or expired cookie, and with `403` from another origin; reading and printing stay open.
-- `tests/test_editor_api.py`: update keeps every other template field and the field bindings, the ID cannot change, unknown ID gives `404`, an existing ID on create gives `409`, a failed update leaves the old file in place and printable, preview never creates or changes a file, and the acceptance flow: the installment amount of `installment-tariff` is moved, previewed (saved file unchanged), saved, reopened and printed at the same position as in the preview.
-
-Tests use their own temporary folders and credentials; they never touch `templates/` or `.env`.
-
-## Configuration
-
-Settings are read from environment variables or a `.env` file (see `.env.example`):
-
-| Variable            | Default                  |
-|---------------------|--------------------------|
-| `APP_DEBUG`         | `false`                  |
-| `APP_PRODUCTS_FILE` | `samples/products.json`  |
-| `APP_TEMPLATES_DIR` | `templates`              |
-| `APP_ASSETS_DIR`    | `assets`                 |
-| `APP_MAX_TAGS_PER_REQUEST` | `5000`            |
-| `APP_ADMIN_USERNAME` | `admin`                 |
-| `APP_ADMIN_PASSWORD` | not set: sign-in disabled |
-| `APP_SESSION_SECRET` | not set: random per start, sessions end on restart |
-| `APP_SESSION_MAX_AGE_SECONDS` | `28800` (8 hours) |
-| `APP_COOKIE_SECURE`  | `false`; set `true` behind HTTPS |
-| `APP_PORT` (Compose only) | `8000`             |
-
-## Endpoints
-
-| Method | Path                       | Description                                              |
-|--------|----------------------------|----------------------------------------------------------|
-| GET    | `/health`                  | Health check                                             |
-| GET    | `/api/products`            | List products                                            |
-| GET    | `/api/products/{id}`       | Get one product                                          |
-| GET    | `/api/templates`           | List available templates and report invalid template files |
-| GET    | `/api/templates/{id}`      | Get one template (as stored, for editing)                |
-| POST   | `/api/templates`           | 🔒 Create a template: `201` saved, `422` invalid (errors per field), `409` id exists |
-| PUT    | `/api/templates/{id}`      | 🔒 Replace a template with a complete new version: `200`, `422` (old version kept), `404` unknown id |
-| POST   | `/api/preview`             | 🔒 `{"template": <draft>, "product_id": "..."}` → one tag as an inline PDF; saves nothing |
-| POST   | `/api/print`               | Generate the price tags as a downloadable A4 PDF          |
-| POST   | `/api/auth/login`          | `{"username", "password"}` → session cookie (`401` if wrong) |
-| POST   | `/api/auth/logout`         | End the session                                           |
-| GET    | `/api/auth/me`             | Current user, or `401`                                    |
-| GET    | `/api/editor/fields`       | Product fields and formatters a template can use          |
-| GET    | `/api/qr.svg?data=...`     | 🔒 QR code for the editor canvas, generated on request    |
-| GET    | `/login`, `/editor`        | The editor's pages                                        |
-
-🔒 requires sign-in. Reading templates and printing stay open, so the print API is unchanged for existing clients. Writes are also refused from another origin (`403`); the session cookie is `HttpOnly` and `SameSite=Strict`.
-
-## Printing
+## Печать через API
 
 ```bash
 curl -o tags.pdf -H "Content-Type: application/json" http://localhost:8000/api/print -d '{
-  "template_id": "minimal",
+  "template_id": "installment-tariff",
   "items": [
     { "product_id": "samsung-galaxy-s25-fe-128-white", "copies": 2 },
     { "product_id": "apple-iphone-18-pro-max-256-burgundy", "copies": 1 }
@@ -129,9 +60,12 @@ curl -o tags.pdf -H "Content-Type: application/json" http://localhost:8000/api/p
 }'
 ```
 
-Tags are placed left to right, then row by row, adding A4 pages as needed, in the order requested. `margin_mm`, `gap_x_mm` and `gap_y_mm` are optional (defaults 10, 0, 0) and always in millimetres. `cut_lines` (default `true`) draws dashed guides on the tag edges.
+- `copies` — сколько ценников печатать для каждого товара. Ценники идут в том порядке, в каком перечислены.
+- `margin_mm`, `gap_x_mm`, `gap_y_mm` — поля листа и промежутки между ценниками, всегда в миллиметрах (по умолчанию 10, 0, 0).
+- `cut_lines` — пунктирные линии реза по краям ценников (по умолчанию включены).
+- Не больше 5000 ценников за один запрос.
 
-Before rendering, the whole request is checked and **every** problem is returned together with `422`. Problems include unknown products, missing product values the template uses (e.g. `qr_data` for a design with a QR code), text that does not fit even at `min_font_size_pt`, a tag too large for the margins, or more than 5,000 tags in total (`APP_MAX_TAGS_PER_REQUEST`):
+Если напечатать нельзя, сервис вернёт `422` со списком **всех** проблем сразу:
 
 ```json
 { "detail": { "message": "the request cannot be printed", "errors": [
@@ -140,46 +74,22 @@ Before rendering, the whole request is checked and **every** problem is returned
 ] } }
 ```
 
-## Template editor
+## Готовые дизайны
 
-http://localhost:8000/editor, after signing in. Russian interface, plain HTML/CSS/JS served by the API.
-
-- **Choose** a saved template in «Шаблон», or **«Создать»** a new one (ID, name, mm or cm, size).
-- **Товар**: pick a real product; the canvas shows its name, prices and QR code. Bound values are underlined; the template keeps the binding (e.g. `price_with_tariff` with the `thousands` format), never the example value.
-- **Add** «Текст», «Цена» (bound to the price) or «QR-код» (generated from the product's `qr_data` on every render; no image is stored). Supplied designs open with their images and stacks; a stack moves as one group.
-- **Move** elements by dragging, with the arrow keys (Shift for bigger steps), or by typing X/Y in the panel. Positions are stored in the template's unit, rounded to 0.1 mm or 0.01 cm; the canvas only scales them, so browser zoom or window size never changes saved coordinates. Moving changes only `x` and `y`.
-- **«Предпросмотр»** sends the draft and product to `/api/preview`, which validates them with the same rules and renders with the same renderer as printing, and shows the PDF inline. A badge says when the draft has changed since the last preview.
-- **«Сохранить»** creates or updates the template. Errors appear next to the field, on the element and in a list; the draft stays open. If the session expires, the draft is kept in the tab and restored after signing in again.
-
-The canvas approximates text fitting; the preview is exact.
-
-## Deployment
-
-The repository has no hosting target configured, and deploying needs access to a server (or a container host) and a domain. With those, on any Linux server with Docker:
-
-1. Point a DNS record (e.g. `tags.example.com`) at the server; open ports 80 and 443.
-2. Copy the project, then `cp .env.example .env` and set `APP_ADMIN_PASSWORD`, `APP_SESSION_SECRET` and `SITE_ADDRESS=tags.example.com`.
-3. `sudo chown 1000 templates` so the container can save templates.
-4. `docker compose -f docker-compose.yml -f deploy/docker-compose.deploy.yml up -d --build`
-
-Caddy obtains the HTTPS certificate and proxies to the API, which is not exposed directly; `APP_COOKIE_SECURE=true` is set by the override. Templates stay in `templates/` on the server. Check: open `https://tags.example.com/editor`, sign in, save a template, reload and reopen it.
-
-## Bundled designs
-
-| Template id          | Size          | Reference               |
+| ID шаблона           | Размер        | Образец                 |
 |----------------------|---------------|-------------------------|
-| `qr-compact`         | 2.5 × 2.8 cm  | `samples/qr (19).pdf`   |
-| `installment-tariff` | 84 × 67.5 mm  | `samples/qr (21).pdf`   |
-| `smartphone-bundle`  | 60 × 85 mm    | `samples/qr (23).pdf`   |
-| `minimal`            | 50 × 30 mm    | minimal test template   |
+| `qr-compact`         | 2,5 × 2,8 см  | `samples/qr (19).pdf`   |
+| `installment-tariff` | 84 × 67,5 мм  | `samples/qr (21).pdf`   |
+| `smartphone-bundle`  | 60 × 85 мм    | `samples/qr (23).pdf`   |
+| `minimal`            | 50 × 30 мм    | простой тестовый шаблон |
 
-Icons used by the designs are original SVGs in `assets/icons/`.
+Иконки в `assets/icons/` нарисованы специально для проекта, это SVG.
 
-## Adding a template
+## Как устроен шаблон
 
-Put `templates/<id>.json` in the folder; it is picked up on the next request, without a restart. Or use the editor, or `POST` it to `/api/templates` while signed in. In both cases the template is validated the same way. Each error names the template and the exact field, for example `elements[2].font_size_pt`.
+Шаблон — это файл `templates/<id>.json`. Его можно положить в папку (подхватится без перезапуска), создать в редакторе или отправить через `POST /api/templates` после входа. Все три способа проверяются одинаково.
 
-Minimal example (all geometry in the template's `unit`; font sizes in points):
+Координаты и размеры задаются в единицах шаблона (`mm` или `cm`) от левого верхнего угла, ось Y направлена вниз. Размер шрифта и толщина линий задаются в пунктах (`*_pt`).
 
 ```json
 {
@@ -203,4 +113,121 @@ Minimal example (all geometry in the template's `unit`; font sizes in points):
 }
 ```
 
-Element types: `text`, `image`, `qr`, `rect`, `ellipse`, `stack`.
+Типы элементов:
+
+| Тип       | Что это |
+|-----------|---------|
+| `text`    | Текст. `content` — обычный текст и/или поля товара (`{"field": "name"}`). `overflow`: `single_line` (в одну строку) или `wrap` (с переносом). Если текст не влезает, шрифт уменьшается до `min_font_size_pt`. |
+| `stack`   | Группа: тексты и картинки в ряд слева направо, например «цена + ₸». |
+| `qr`      | QR-код из поля товара (по умолчанию `qr_data`). `size` — сторона вместе с белыми полями. |
+| `image`   | Картинка PNG или SVG из папки `assets/`. |
+| `rect`, `ellipse` | Прямоугольник (можно со скруглением) и эллипс: заливка, обводка, пунктир. |
+
+Поля товара: `id`, `name`, `currency`, `price_without_tariff`, `price_with_tariff`, `installment.monthly_payment`, `installment.months`, `tariff.minutes_to_other_networks`, `tariff.internet_gb`, `qr_data`. Формат `thousands` разбивает число на разряды.
+
+## Запуск без Docker
+
+Нужен Python 3.13.
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env       # в Windows: copy .env.example .env
+uvicorn app.main:app --reload
+```
+
+Откройте http://localhost:8000/editor, логин `admin`, пароль `pricetag-demo`.
+
+## Тесты
+
+```bash
+pytest                                                   # локально
+docker compose --profile test run --build --rm tests     # в Docker
+```
+
+Тесты проверяют:
+- шаблоны, раскладку по листам, подгонку текста и сам PDF (QR-коды считываются обратно из готовых файлов);
+- печать через API;
+- **вход**: без входа, с поддельной, изменённой или просроченной сессией и с чужого сайта создать, изменить шаблон или сделать предпросмотр нельзя; печать при этом работает;
+- **редактор**: обновление меняет только то, что изменили, и сохраняет привязки к полям; нельзя сменить ID; неизвестный шаблон даёт `404`, повторный ID — `409`; неудачное сохранение не портит старый шаблон; предпросмотр ничего не сохраняет;
+- **сценарий целиком**: сдвинуть сумму рассрочки на шаблоне `installment-tariff`, сделать предпросмотр (файл не изменился), сохранить, открыть заново и напечатать. Сумма оказывается там же, где была на предпросмотре.
+
+Тесты работают во временных папках и не трогают `templates/` и `.env`.
+
+## Настройки
+
+Настройки читаются из переменных окружения или из файла `.env`. Образец — `.env.example`. Docker Compose сначала берёт значения из `.env.example`, а потом из `.env`, если он есть: значения из `.env` важнее.
+
+| Переменная                    | По умолчанию | Зачем |
+|-------------------------------|--------------|-------|
+| `APP_ADMIN_USERNAME`          | `admin`      | логин для редактора |
+| `APP_ADMIN_PASSWORD`          | `pricetag-demo` (из `.env.example`) | пароль; без него войти нельзя |
+| `APP_SESSION_SECRET`          | случайный при каждом запуске | ключ подписи сессий; задайте, чтобы вход не сбрасывался после перезапуска |
+| `APP_SESSION_MAX_AGE_SECONDS` | `28800` (8 часов) | сколько длится вход |
+| `APP_COOKIE_SECURE`           | `false`      | `true`, если сайт работает по HTTPS |
+| `APP_MAX_TAGS_PER_REQUEST`    | `5000`       | лимит ценников на один запрос |
+| `APP_TEMPLATES_DIR`           | `templates`  | папка шаблонов |
+| `APP_ASSETS_DIR`              | `assets`     | папка картинок |
+| `APP_PRODUCTS_FILE`           | `samples/products.json` | каталог товаров |
+| `APP_PORT` (только Compose)   | `8000`       | порт на вашем компьютере |
+
+Файл `.env` не попадает ни в git, ни в Docker-образ.
+
+## API
+
+| Метод | Путь | Что делает |
+|-------|------|------------|
+| GET  | `/health` | проверка работы |
+| GET  | `/api/products`, `/api/products/{id}` | товары |
+| GET  | `/api/templates` | список шаблонов и файлы с ошибками |
+| GET  | `/api/templates/{id}` | один шаблон |
+| POST | `/api/templates` | 🔒 создать шаблон (`201`; `409`, если ID занят; `422` с ошибками по полям) |
+| PUT  | `/api/templates/{id}` | 🔒 сохранить изменения (`200`; `404`, если шаблона нет; `422` — старая версия остаётся) |
+| POST | `/api/preview` | 🔒 предпросмотр черновика: `{"template": {...}, "product_id": "..."}` → PDF, ничего не сохраняет |
+| POST | `/api/print` | печать: PDF на A4 для скачивания |
+| POST | `/api/auth/login`, `/api/auth/logout` | вход и выход |
+| GET  | `/api/auth/me` | кто вошёл |
+| GET  | `/api/editor/fields` | поля товара и форматы для редактора |
+| GET  | `/api/qr.svg?data=...` | 🔒 QR-код для экрана редактора |
+
+🔒 — только после входа, иначе `401`. Запросы на изменение с чужих сайтов отклоняются (`403`).
+
+## Деплой
+
+Подойдёт любой Linux-сервер с Docker и домен.
+
+1. Направьте домен (например `tags.example.com`) на сервер и откройте порты 80 и 443.
+2. Скопируйте проект на сервер и создайте `.env`:
+   ```bash
+   cp .env.example .env
+   ```
+   В `.env` укажите **свой** `APP_ADMIN_PASSWORD`, `APP_SESSION_SECRET` и `SITE_ADDRESS=tags.example.com`. Без пароля и секрета деплой не запустится.
+3. Дайте контейнеру право сохранять шаблоны: `sudo chown 1000 templates`.
+4. Запустите:
+   ```bash
+   docker compose -f docker-compose.yml -f deploy/docker-compose.deploy.yml up -d --build
+   ```
+
+Caddy сам получит HTTPS-сертификат и будет пересылать запросы в сервис. Шаблоны хранятся в папке `templates/` на сервере и не пропадают при перезапуске. Проверка: откройте `https://tags.example.com/editor`, войдите, сохраните шаблон, обновите страницу и откройте его снова.
+
+## Структура проекта
+
+```
+app/
+  main.py                 сборка приложения, обработка ошибок
+  config.py               настройки (переменные APP_*)
+  auth.py                 вход: учётная запись и подписанная cookie
+  api/                    HTTP-эндпоинты: шаблоны, печать, предпросмотр, вход, страницы
+  models/                 модели Pydantic: товар, шаблон, запрос на печать
+  services/               каталог, проверка и хранение шаблонов, раскладка, печать
+    render/               шрифты, подгонка текста, QR-коды, сборка и рисование PDF
+  web/                    редактор: login.html, editor.html, static/ (JS и CSS)
+templates/                шаблоны, по одному <id>.json на дизайн
+assets/                   картинки для шаблонов (PNG/SVG)
+samples/                  каталог товаров и образцы PDF
+fonts/                    шрифт Noto Sans (лицензия SIL OFL, fonts/OFL.txt)
+deploy/                   настройки для деплоя с HTTPS
+docs/ARCHITECTURE.md      архитектурные решения (на английском)
+tests/                    тесты pytest
+```

@@ -13,6 +13,9 @@ services:
       - "8000"
     environment:
       APP_COOKIE_SECURE: "true"
+      # Deployment refuses to start without your own password and session secret in .env.
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:?set your own APP_ADMIN_PASSWORD in .env}
+      APP_SESSION_SECRET: ${APP_SESSION_SECRET:?set APP_SESSION_SECRET in .env}
 
   caddy:
     image: caddy:2-alpine

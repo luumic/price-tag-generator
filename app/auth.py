@@ -21,6 +21,8 @@ from app.config import Settings
 logger = logging.getLogger(__name__)
 
 SESSION_COOKIE = "ptg_session"
+# The documented demo password in .env.example; fine locally, never for a deployment.
+DEMO_PASSWORD = "pricetag-demo"
 _UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
 
@@ -63,6 +65,8 @@ def make_signer(settings: Settings) -> SessionSigner:
         secret = secrets.token_urlsafe(32)
     if settings.admin_password is None or not settings.admin_password.get_secret_value():
         logger.warning("APP_ADMIN_PASSWORD is not set: sign-in is disabled, templates are read-only")
+    elif settings.admin_password.get_secret_value() == DEMO_PASSWORD:
+        logger.warning("APP_ADMIN_PASSWORD is the public demo password: change it before deploying")
     return SessionSigner(secret, settings.session_max_age_seconds)
 
 

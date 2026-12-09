@@ -10,9 +10,12 @@ services:
       # Artwork and the product catalog can be changed without rebuilding the image.
       - ./assets:/app/assets
       - ./samples:/app/samples:ro
-    # Sign-in credentials and the session secret come from .env (see .env.example);
-    # they are never part of the image or the repository.
+    # Settings, including the sign-in credentials, come from .env.example (demo login for
+    # local runs) and then .env, whose values win. Neither file is part of the image, and
+    # .env is never committed.
     env_file:
+      - path: .env.example
+        required: false
       - path: .env
         required: false
     environment:
